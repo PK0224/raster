@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>RGB Raster</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      align-items: flex-start;
+      gap: 40px;
+      padding: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(8, 50px);
+      grid-template-rows: repeat(8, 50px);
+      gap: 4px;
+    }
+
+    .cell {
+      width: 50px;
+      height: 50px;
+      background-color: rgb(255, 255, 255);
+      border: 1px solid #ccc;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .cell:hover {
+      transform: scale(1.05);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .slider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slider label {
+      width: 20px;
+      text-align: right;
+    }
+
+    .slider input[type="number"] {
+      width: 50px;
+      padding: 3px;
+      border: 1px solid #aaa;
+      border-radius: 4px;
+      text-align: center;
+    }
+
+    #colorDisplay {
+      width: 80px;
+      height: 30px;
+      border: 1px solid #000;
+    }
+
+    #modeButton {
+      margin-top: 15px;
+      padding: 8px 12px;
+      border: none;
+      background-color: #007bff;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #modeButton.query-mode {
+      background-color: #28a745;
+    }
+
+    #message {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #333;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #messageColor {
+      width: 30px;
+      height: 20px;
+      border: 1px solid #000;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="controls">
+    <div class="slider">
+      <label>R</label>
+      <input type="range" id="r" min="0" max="255" value="0">
+      <input type="number" id="rNum" min="0" max="255" value="0">
+    </div>
+    <div class="slider">
+      <label>G</label>
+      <input type="range" id="g" min="0" max="255" value="0">
+      <input type="number" id="gNum" min="0" max="255" value="0">
+    </div>
+    <div class="slider">
+      <label>B</label>
+      <input type="range" id="b" min="0" max="255" value="0">
+      <input type="number" id="bNum" min="0" max="255" value="0">
+    </div>
+
+    <div>
+      <div id="colorDisplay"></div>
+      <div id="rgbText">(0, 0, 0)</div>
+    </div>
+
+    <button id="modeButton">Modus: Färben</button>
+    <div id="message">
+      <span id="messageText"></span>
+      <div id="messageColor"></div>
+    </div>
+  </div>
+
+  <script>
+    const grid = document.getElementById('grid');
+    const rSlider = document.getElementById('r');
+    const gSlider = document.getElementById('g');
+    const bSlider = document.getElementById('b');
+    const rNum = document.getElementById('rNum');
+    const gNum = document.getElementById('gNum');
+    const bNum = document.getElementById('bNum');
+    const colorDisplay = document.getElementById('colorDisplay');
+    const rgbText = document.getElementById('rgbText');
+    const modeButton = document.getElementById('modeButton');
+    const messageText = document.getElementById('messageText');
+    const messageColor = document.getElementById('messageColor');
+
+    let queryMode = false;
+
+    // 8x8 Grid erstellen
+    for (let i = 0; i < 64; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.rgb = '(255,255,255)';
+      cell.addEventListener('click', () => handleCellClick(cell));
+      grid.appendChild(cell);
+    }
+
+    function updateColorDisplay() {
+      const r = rSlider.value;
+      const g = gSlider.value;
+      const b = bSlider.value;
+      rNum.value = r;
+      gNum.value = g;
+      bNum.value = b;
+      colorDisplay.style.backgroundColor = `rgb(${r},${g},${b})`;
+      rgbText.textContent = `(${r}, ${g}, ${b})`;
+    }
+
+    function syncFromNumber() {
+      rSlider.value = rNum.value;
+      gSlider.value = gNum.value;
+      bSlider.value = bNum.value;
+      updateColorDisplay();
+    }
+
+    function handleCellClick(cell) {
+      if (!queryMode) {
+        // Farbe setzen
+        const color = `rgb(${rSlider.value}, ${gSlider.value}, ${bSlider.value})`;
+        cell.style.backgroundColor = color;
+        cell.dataset.rgb = `(${rSlider.value}, ${gSlider.value}, ${bSlider.value})`;
+      } else {
+        // RGB-Wert + Farbe anzeigen
+        const rgb = cell.dataset.rgb;
+        messageText.textContent = `Feldfarbe: ${rgb}`;
+        messageColor.style.backgroundColor = `rgb${rgb}`;
+        messageColor.style.display = 'inline-block';
+      }
+    }
+
+    // Slider und Zahlenfelder verknüpfen
+    [rSlider, gSlider, bSlider].forEach(slider => {
+      slider.addEventListener('input', updateColorDisplay);
+    });
+
+    [rNum, gNum, bNum].forEach(numInput => {
+      numInput.addEventListener('input', () => {
+        // Eingabe validieren
+        if (numInput.value < 0) numInput.value = 0;
+        if (numInput.value > 255) numInput.value = 255;
+        syncFromNumber();
+      });
+    });
+
+    // Modus umschalten
+    modeButton.addEventListener('click', () => {
+      queryMode = !queryMode;
+      if (queryMode) {
+        modeButton.textContent = 'Modus: Abfragen';
+        modeButton.classList.add('query-mode');
+        messageText.textContent = 'Klicke auf ein Feld, um den RGB-Wert zu sehen.';
+        messageColor.style.display = 'none';
+      } else {
+        modeButton.textContent = 'Modus: Färben';
+        modeButton.classList.remove('query-mode');
+        messageText.textContent = '';
+        messageColor.style.display = 'none';
+      }
+    });
+
+    updateColorDisplay(); // initiale Anzeige
+  </script>
+
+</body>
+</html>
